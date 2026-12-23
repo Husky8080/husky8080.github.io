@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Husky · Agent 开发 / 后端开发</title>
+<meta name="description" content="Agent 开发和后端开发。项目：MCP 工具网关与故障排查 Agent、标注与训练平台。">
+<meta property="og:title" content="Husky · Agent 开发 / 后端开发">
+<meta property="og:description" content="MCP 工具网关与故障排查 Agent、标注与训练平台">
+<meta property="og:url" content="https://husky8080.github.io/">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232f5bd3'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif'%3EH%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --panel: #ffffff;
+    --panel-hover: #ffffff;
+    --line: #e3e7ef;
+    --text: #3a4256;
+    --head: #0f1526;
+    --muted: #6b7385;
+    --agent: #2f5bd3;
+    --agent-soft: #eaf0fd;
+    --rec: #0d7a5b;
+    --rec-soft: #e3f4ed;
+    --back: #9a5410;
+    --back-soft: #fbf0e2;
+    --chip: #f1f3f7;
+    --glow: rgba(47, 91, 211, .07);
+    --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px rgba(16, 24, 40, .06);
+    --mono: "JetBrains Mono", "SF Mono", "Cascadia Code", Consolas, "Liberation Mono", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1120;
+      --panel: rgba(148, 163, 209, .045);
+      --panel-hover: rgba(148, 163, 209, .075);
+      --line: rgba(148, 163, 209, .15);
+      --text: #c1c9da;
+      --head: #eef2fb;
+      --muted: #8791a7;
+      --agent: #8aaaff;
+      --agent-soft: rgba(138, 170, 255, .13);
+      --rec: #5fd6ae;
+      --rec-soft: rgba(95, 214, 174, .12);
+      --back: #f0b26a;
+      --back-soft: rgba(240, 178, 106, .13);
+      --chip: rgba(148, 163, 209, .09);
+      --glow: rgba(96, 126, 255, .11);
+      --shadow: none;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  ::selection { background: var(--agent-soft); color: var(--head); }
+
+  /* 跟随鼠标的柔光，只在有鼠标的设备上启用 */
+  .spot {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(640px circle at var(--mx, 22%) var(--my, 18%), var(--glow), transparent 72%);
+  }
+
+  .layout {
+    position: relative; z-index: 1;
+    max-width: 1220px; margin: 0 auto; padding: 0 48px;
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 72px;
+  }
+
+  /* ---------- 左栏 ---------- */
+  .side {
+    position: sticky; top: 0; height: 100vh;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 96px 0 56px;
+  }
+  .hello { font-family: var(--mono); font-size: 14px; color: var(--agent); margin: 0 0 14px; letter-spacing: .02em; }
+  h1 { margin: 0; font-size: 52px; line-height: 1.1; color: var(--head); letter-spacing: .01em; font-weight: 700; }
+  .role { margin: 16px 0 0; font-size: 20px; color: var(--head); font-weight: 500; }
+  .role .sep { color: var(--muted); margin: 0 8px; font-weight: 400; }
+  .intro { margin: 18px 0 0; max-width: 400px; color: var(--muted); }
+
+  nav { margin-top: 48px; }
+  nav ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+  nav a { display: flex; align-items: center; gap: 14px; padding: 8px 0; color: var(--muted); font-size: 15px; transition: color .2s; }
+  nav .bar { height: 1px; width: 28px; background: currentColor; opacity: .55; transition: width .25s ease, opacity .25s; }
+  nav .num { font-family: var(--mono); font-size: 12px; }
+  nav a:hover, nav a.active { color: var(--head); }
+  nav a:hover .bar, nav a.active .bar { width: 60px; opacity: 1; }
+  nav a.active[data-k="agent"] .bar { background: var(--agent); }
+  nav a.active[data-k="rec"] .bar { background: var(--rec); }
+  nav a.active[data-k="back"] .bar { background: var(--back); }
+
+  .contact { display: flex; flex-wrap: wrap; gap: 10px; }
+  .contact a {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px;
+    font-size: 14px; color: var(--text); background: var(--panel);
+    transition: border-color .2s, color .2s, transform .2s;
+  }
+  .contact a:hover { color: var(--agent); border-color: var(--agent); transform: translateY(-1px); }
+  .contact svg { width: 16px; height: 16px; flex: none; }
+
+  /* ---------- 右栏 ---------- */
+  main { padding: 96px 0 64px; }
+  .section-label {
+    display: flex; align-items: center; gap: 14px;
+    font-family: var(--mono); font-size: 13px; letter-spacing: .12em; color: var(--muted);
+    margin: 0 0 22px;
+  }
+  .section-label::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+  .proj {
+    --acc: var(--agent); --acc-soft: var(--agent-soft);
+    position: relative; scroll-margin-top: 32px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+    padding: 30px 32px 26px; margin-bottom: 28px; box-shadow: var(--shadow);
+    transition: border-color .25s, background .25s;
+  }
+  .proj.rec { --acc: var(--rec); --acc-soft: var(--rec-soft); }
+  .proj.back { --acc: var(--back); --acc-soft: var(--back-soft); }
+  .proj:hover { background: var(--panel-hover); border-color: color-mix(in srgb, var(--acc) 45%, var(--line)); }
+  .proj::before {
+    content: ""; position: absolute; left: 32px; right: 32px; top: -1px; height: 2px; border-radius: 2px;
+    background: linear-gradient(90deg, var(--acc), transparent);
+    opacity: 0; transition: opacity .25s;
+  }
+  .proj:hover::before { opacity: .9; }
+
+  .meta { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .idx { font-family: var(--mono); color: var(--acc); font-weight: 600; }
+  .tag { padding: 1px 10px; border-radius: 999px; background: var(--acc-soft); color: var(--acc); font-weight: 600; }
+  .when { margin-left: auto; font-family: var(--mono); color: var(--muted); }
+
+  .proj h2 { margin: 12px 0 0; font-size: 24px; line-height: 1.4; color: var(--head); font-weight: 650; }
+  .proj h2 a { background-image: linear-gradient(var(--acc), var(--acc)); background-size: 0 1.5px; background-position: 0 100%; background-repeat: no-repeat; transition: background-size .3s, color .2s; }
+  .proj h2 a:hover { color: var(--acc); background-size: 100% 1.5px; }
+  .proj h2 .arrow { display: inline-block; margin-left: 6px; font-size: .8em; color: var(--acc); transition: transform .2s; }
+  .proj h2 a:hover .arrow { transform: translate(3px, -3px); }
+  .lead { margin: 10px 0 0; color: var(--muted); }
+
+  .flow {
+    margin: 20px 0 0; padding: 14px 16px; border-radius: 12px;
+    border: 1px dashed var(--line);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px;
+  }
+  .flow .cap { width: 100%; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; color: var(--muted); margin-bottom: 2px; }
+  .n { font-size: 13px; line-height: 1.5; padding: 4px 10px; border-radius: 8px; background: var(--chip); color: var(--text); white-space: nowrap; }
+  .n.k { background: var(--acc-soft); color: var(--acc); font-weight: 600; }
+  .n.group { white-space: normal; }
+  .ar { color: var(--muted); font-size: 13px; }
+  .step { display: inline-flex; align-items: center; gap: 6px; }
+  .step .n.group { white-space: normal; }
+
+  .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0 0; }
+  .metric { padding: 14px 16px; border-radius: 12px; background: var(--chip); }
+  .metric b { display: block; font-size: 26px; line-height: 1.2; color: var(--acc); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -.01em; }
+  .metric b small { font-size: 15px; font-weight: 600; margin-left: 2px; }
+  .metric span { display: block; margin-top: 6px; font-size: 13px; line-height: 1.55; color: var(--muted); }
+
+  .proj ul { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .proj li { position: relative; padding-left: 18px; }
+  .proj li::before { content: ""; position: absolute; left: 2px; top: .72em; width: 6px; height: 6px; border-radius: 2px; background: var(--acc); opacity: .75; }
+  .proj li strong { color: var(--head); font-weight: 600; }
+
+  .stack { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; }
+  .stack span { font-family: var(--mono); font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+
+  .skills { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 20px; margin: 0 0 32px; }
+  .skills dt { color: var(--head); font-weight: 600; }
+  .skills dd { margin: 0; }
+
+  .more { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+  .more a { color: var(--agent); }
+  .more a:hover { text-decoration: underline; }
+  footer { margin-top: 40px; font-size: 13px; color: var(--muted); }
+
+  /* 进入视口时淡入；没有 JS 或要求减少动画时直接显示 */
+  .js .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+  .js .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; transition: none; } }
+
+  /* ---------- 窄屏 ---------- */
+  @media (max-width: 1023px) {
+    .layout { grid-template-columns: 1fr; gap: 0; padding: 0 24px; }
+    .side { position: static; height: auto; padding: 64px 0 8px; }
+    nav { display: none; }
+    .contact { margin-top: 26px; }
+    main { padding: 40px 0 48px; }
+  }
+  @media (min-width: 1024px) and (max-height: 720px) {
+    .side { padding: 56px 0 36px; } main { padding-top: 56px; }
+    nav { margin-top: 32px; }
+  }
+  @media (max-width: 640px) {
+    .skills { grid-template-columns: 1fr; gap: 2px; }
+    .skills dd { margin-bottom: 12px; }
+    .layout { padding: 0 16px; }
+    h1 { font-size: 40px; }
+    .role { font-size: 18px; }
+    .proj { padding: 22px 18px 20px; border-radius: 16px; }
+    .proj::before { left: 18px; right: 18px; }
+    .proj h2 { font-size: 20px; }
+    .metrics { grid-template-columns: 1fr; gap: 8px; }
+    .metric { display: flex; align-items: baseline; gap: 14px; padding: 12px 14px; }
+    .metric b { flex: none; font-size: 22px; }
+    .metric span { margin-top: 0; }
+  }
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+<div class="spot" aria-hidden="true"></div>
+
+<div class="layout">
+
+  <header class="side">
+    <div>
+      <p class="hello">你好，我是</p>
+      <h1>Husky</h1>
+      <p class="role">Agent 开发<span class="sep">/</span>后端开发</p>
+      <p class="intro">做 Agent 工程和后端，习惯从失败的案例里找问题，用对照实验和压测说明效果。</p>
+      <nav aria-label="项目导航">
+        <ol>
+          <li><a href="#mcp" data-k="agent"><span class="bar"></span><span class="num">01</span>MCP 网关与故障排查 Agent</a></li>
+          <li><a href="#platform" data-k="back"><span class="bar"></span><span class="num">02</span>标注与训练平台</a></li>
+          <li><a href="#risk" data-k="agent"><span class="bar"></span><span class="num">03</span>代码风险审查 Agent</a></li>
+          <li><a href="#genrec" data-k="rec"><span class="bar"></span><span class="num">04</span>生成式召回与粗排</a></li>
+        </ol>
+      </nav>
+    </div>
+    <div class="contact">
+      <a href="https://github.com/Husky8080">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        github.com/Husky8080
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <p class="section-label">项目</p>
+
+    <!-- 01 -->
+    <article class="proj agent" id="mcp">
+      <div class="meta"><span class="idx">01</span><span class="tag">Agent</span><span class="when">2026.12</span></div>
+      <h2><a href="https://github.com/Husky8080/mcp-tool-router">MCP 工具网关与故障排查 Agent<span class="arrow">↗</span></a></h2>
+      <p class="lead">让 Agent 从大量工具里按需查找、安全调用；再用它排查下面那个平台的故障，指出是哪次提交、哪一行代码。</p>
+
+      <div class="flow" aria-label="调用工具的流程">
+        <span class="cap">调用工具</span>
+        <span class="step"><span class="n">Agent</span><span class="ar">→</span></span>
+        <span class="step"><span class="n k">search_tools</span><span class="ar">→</span></span>
+        <span class="step"><span class="n">BM25 + 向量召回</span><span class="ar">→</span></span>
+        <span class="step"><span class="n">RRF 融合 · 重排</span><span class="ar">→</span></span>
+        <span class="step"><span class="n k">call_tool</span><span class="ar">→</span></span>
+        <span class="step"><span class="n">网关：鉴权 · 限流 · 熔断</span><span class="ar">→</span></span>
+        <span class="n">上游 MCP 服务器</span>
+      </div>
+
+      <div class="flow" aria-label="排查故障的流程">
+        <span class="cap">排查故障</span>
+        <span class="step"><span class="n">程序先查必看的几项</span><span class="ar">→</span></span>
+        <span class="step"><span class="n k">Agent 接着查证据</span><span class="ar">→</span></span>
+        <span class="step"><span class="n k">网关核对每条引用</span><span class="ar">→</span></span>
+        <span class="step"><span class="n">新对话复核</span><span class="ar">→</span></span>
+        <span class="n">报告；写操作等人批准</span>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><b>419<small>token</small></b><span>每轮工具定义（原 10.7 万）；94 个任务上输入 token 减少 22 倍，召回无显著下降</span></div>
+        <div class="metric"><b>197<small>/ 198</small></b><span>公开基准 RCAEval 的新案例上，定位对的故障服务</span></div>
+        <div class="metric"><b>54→12</b><span>同样的案例上，“错了还写已确认”的次数（加程序核对前后）</span></div>
+      </div>
+
+      <ul>
+        <li><strong>故障排查</strong>：自己制造的 25 种故障上，原因正确率 95%；定位服务很准，判断故障类型还不够准，局限都写在 README 里。</li>
+        <li><strong>省 token 又不丢召回</strong>：94 个任务的多轮闭环评测，按轨迹改进、附带相关工具后，召回从 0.61 提到 0.72，输入 token 仍少 13 倍。</li>
+        <li><strong>推理优化</strong>：检索服务动态合批，16 并发吞吐提高到 1.9 倍；定位到老显卡上 FP16 注意力的瓶颈，Qwen3-4B 长输入预填充从 20 秒降到 4.8 秒。</li>
+        <li><strong>多 Agent 对比</strong>：把读代码分给单独的助手，代码类故障的花费多八成、没有更准，所以默认关闭。</li>
+        <li><strong>安全与稳定</strong>：规则扫描 + LLM 复核 + 哈希锁定防工具投毒（28/28 检出）；上架前审计检索暴露度，抢排名攻击的成功率降低 72%；仿真演练中，上游崩溃时的等待从 60.5 秒降到 3.9 秒。</li>
+      </ul>
+      <div class="stack"><span>Java 21</span><span>Spring Boot</span><span>FastAPI</span><span>MCP</span><span>RAG</span><span>SSE</span><span>Qwen3-Embedding</span><span>bge-reranker</span></div>
+    </article>
+
+    <!-- 02 -->
+    <article class="proj back reveal" id="platform">
+      <div class="meta"><span class="idx">02</span><span class="tag">后端</span><span class="when">2026.12</span></div>
+      <h2><a href="https://github.com/Husky8080/gpu-task-platform">标注与训练平台：多人标注、模型辅助画框与显卡调度<span class="arrow">↗</span></a></h2>
+      <p class="lead">给几个人共用几张显卡的算法小团队用，管从多人标注到训练、比较结果的整个流程。</p>
+
+      <div class="flow" aria-label="从标注到训练的流程">
+        <span class="cap">流程</span>
+        <span class="step"><span class="n">处理数据</span><span class="ar">→</span></span>
+        <span class="step"><span class="n k">多人标注 · SAM2 画框</span><span class="ar">→</span></span>
+        <span class="step"><span class="n">发布数据版本</span><span class="ar">→</span></span>
+        <span class="step"><span class="n k">排队 · 分显卡 · 训练</span><span class="ar">→</span></span>
+        <span class="n">指标和排名</span>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><b>343<small>ms</small></b><span>一张真实显卡、50 人同时标时，点一下画框的 P95（模拟点击）</span></div>
+        <div class="metric"><b>16<small>秒</small></b><span>训练借走的卡，约 16 秒后收回并能画框，训练之后接着跑</span></div>
+        <div class="metric"><b>3.8 s→5 ms</b><span>100 万行数据下，任务列表的 P50</span></div>
+      </div>
+
+      <ul>
+        <li><strong>多人标注</strong>：SKIP LOCKED 领取，唯一索引防重复，版本号防旧页面覆盖；200 名模拟标注员并发，不重不丢。</li>
+        <li><strong>点一下出框</strong>：同一帧的特征只算一次，多人点击合批，吞吐提高到 2.2 倍；排队有上限，忙时直接提示。</li>
+        <li><strong>断线恢复</strong>：条件更新 + 执行次数 + 租约；5000 个任务不丢不重，平台或 MySQL 停 35 秒，真实训练不中断。</li>
+        <li><strong>消息可靠性</strong>：结果和待发消息同事务写入，发送确认、消费去重；RabbitMQ 停机不丢消息，恢复后只通知一次。</li>
+        <li><strong>没做到的</strong>：没有真实用户，多机是模拟的，只在一张真实显卡上验证过。</li>
+      </ul>
+      <div class="stack"><span>Java 21</span><span>Spring Boot</span><span>MySQL</span><span>Redis</span><span>RabbitMQ</span><span>Vue 3</span><span>SAM2</span></div>
+    </article>
+
+    <!-- 03 -->
+    <article class="proj agent reveal" id="risk">
+      <div class="meta"><span class="idx">03</span><span class="tag">Agent</span><span class="when">2026.12</span></div>
+      <h2><a href="https://github.com/Husky8080/java-risk-agent">Java 代码风险审查 Agent<span class="arrow">↗</span></a></h2>
+      <p class="lead">找出 Spring Boot 后端里事务、并发、缓存一类线上才暴露的问题，只报这次 PR 引入的。</p>
+
+      <div class="metrics">
+        <div class="metric"><b>0.65→1.00</b><span>63 条候选上的精确率</span></div>
+        <div class="metric"><b>89%</b><span>202 个构造 PR 上的检出率</span></div>
+        <div class="metric"><b>76<small>个</small></b><span>98 个公开 Spring Boot 项目中检出的问题</span></div>
+      </div>
+      <div class="stack"><span>Python</span><span>tree-sitter</span><span>Function Calling</span><span>GitHub Actions</span><span>SARIF</span></div>
+    </article>
+
+    <!-- 04 -->
+    <article class="proj rec reveal" id="genrec">
+      <div class="meta"><span class="idx">04</span><span class="tag">推荐</span><span class="when">2026.12</span></div>
+      <h2><a href="https://github.com/Husky8080/genrec-kuairec">快手真实日志上的生成式召回与粗排<span class="arrow">↗</span></a></h2>
+      <p class="lead">在 KuaiRecV2 真实曝光日志上做语义 ID 生成式召回、业务约束解码、多路召回融合和粗排。</p>
+
+      <div class="metrics">
+        <div class="metric"><b>+14%</b><span>业务约束解码后的 HR@10</span></div>
+        <div class="metric"><b>22<small>ms</small></b><span>约束解码单请求 p99</span></div>
+        <div class="metric"><b>+57%</b><span>新视频通道的新视频命中率，和实时热度比</span></div>
+      </div>
+      <div class="stack"><span>PyTorch</span><span>语义 ID</span><span>约束 beam search</span><span>双塔召回</span><span>粗排</span></div>
+    </article>
+
+    <p class="section-label" id="skills">技能</p>
+    <dl class="skills">
+      <dt>Agent 开发</dt><dd>Function Calling、MCP、RAG、长期记忆、上下文工程、人在回路、Agent 评测、提示注入防护</dd>
+      <dt>后端开发</dt><dd>Java / Spring Boot、MySQL、Redis、RabbitMQ、Python / FastAPI；做过限流熔断、压测与故障演练</dd>
+      <dt>其他</dt><dd>PyTorch / DDP、Optuna、Qwen3 本地部署</dd>
+    </dl>
+
+    <p class="more">数字都来自各仓库里的实验记录，做法、测试条件、对照和局限也写在里面。</p>
+    <footer>© 2026 Husky</footer>
+  </main>
+</div>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 柔光跟随鼠标
+  if (matchMedia('(pointer: fine)').matches && !calm) {
+    addEventListener('pointermove', e => {
+      root.style.setProperty('--mx', e.clientX + 'px');
+      root.style.setProperty('--my', e.clientY + 'px');
+    }, { passive: true });
+  }
+
+  // 卡片进入视口时淡入
+  const cards = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    const rv = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('in'); rv.unobserve(e.target); }
+    }), { threshold: 0.08 });
+    cards.forEach(c => rv.observe(c));
+
+    // 左栏导航高亮当前项目
+    const links = [...document.querySelectorAll('nav a')];
+    const spy = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) links.forEach(a => a.classList.toggle('active', a.hash === '#' + e.target.id));
+    }), { rootMargin: '-40% 0px -55% 0px' });
+    document.querySelectorAll('.proj').forEach(p => spy.observe(p));
+  } else {
+    cards.forEach(c => c.classList.add('in'));
+  }
+})();
+</script>
+</body>
+</html>
