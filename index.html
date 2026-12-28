@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Husky · Agent 开发 / 后端开发</title>
-<meta name="description" content="Agent 开发和后端开发。项目：MCP 工具网关与故障排查 Agent、标注与训练平台。">
-<meta property="og:title" content="Husky · Agent 开发 / 后端开发">
+<title>Husky · Agent 开发 / 后端 / 算法</title>
+<meta name="description" content="Agent 开发、后端和算法。项目：MCP 工具网关与故障排查 Agent、标注与训练平台、生成式召回与排序。">
+<meta property="og:title" content="Husky · Agent 开发 / 后端 / 算法">
 <meta property="og:description" content="MCP 工具网关与故障排查 Agent、标注与训练平台">
 <meta property="og:url" content="https://husky8080.github.io/">
 <meta name="color-scheme" content="light dark">
@@ -226,7 +226,7 @@
     <div>
       <p class="hello">你好，我是</p>
       <h1>Husky</h1>
-      <p class="role">Agent 开发<span class="sep">/</span>后端开发</p>
+      <p class="role">Agent 开发<span class="sep">/</span>后端<span class="sep">/</span>算法</p>
       <p class="intro">做 Agent 工程和后端，习惯从失败的案例里找问题，用对照实验和压测说明效果。</p>
       <nav aria-label="项目导航">
         <ol>
@@ -234,6 +234,7 @@
           <li><a href="#platform" data-k="back"><span class="bar"></span><span class="num">02</span>标注与训练平台</a></li>
           <li><a href="#risk" data-k="agent"><span class="bar"></span><span class="num">03</span>代码风险审查 Agent</a></li>
           <li><a href="#genrec" data-k="rec"><span class="bar"></span><span class="num">04</span>生成式召回与粗排</a></li>
+          <li><a href="#vision" data-k="back"><span class="bar"></span><span class="num">05</span>图像超分与目标跟踪</a></li>
         </ol>
       </nav>
     </div>
@@ -349,14 +350,32 @@
       <div class="stack"><span>PyTorch</span><span>语义 ID</span><span>约束 beam search</span><span>双塔召回</span><span>粗排</span></div>
     </article>
 
+    <!-- 05 -->
+    <article class="proj back reveal" id="vision">
+      <div class="meta"><span class="idx">05</span><span class="tag">图像算法</span><span class="when">代码不公开</span></div>
+      <h2>图像超分与目标跟踪</h2>
+      <p class="lead">参与过的算法工作。代码、数据和指标都不公开，这里只写做法。</p>
+
+      <ul>
+        <li><strong>图像超分</strong>：用多帧降噪、去条纹、细节增强制作高清标签；自动搜索模糊、噪声等退化参数来合成低清图；在计算量和显存约束下搜索轻量网络。</li>
+        <li><strong>损失设计</strong>：用边缘和局部方差找出难恢复的区域并加权；用 GradNorm 式动态权重自动平衡多项损失。</li>
+        <li><strong>抗遮挡跟踪</strong>：用响应图判断目标是否被挡；遮挡时用卡尔曼滤波预测位置、逐步放大搜索范围，并冻结和回滚模板。</li>
+        <li><strong>双模态统一模型</strong>：两种成像共享卷积权重、分开做归一化，加边缘特征适配模块和特征对齐损失。</li>
+        <li><strong>配套工具</strong>：自动搜索参数，启动前检查显存、中断后可继续；多个模型版本多卡并行评测；用 SAM3 做预标注。</li>
+      </ul>
+      <div class="stack"><span>PyTorch</span><span>DDP</span><span>Optuna</span><span>SAM3</span></div>
+    </article>
+
     <p class="section-label" id="skills">技能</p>
     <dl class="skills">
       <dt>Agent 开发</dt><dd>Function Calling、MCP、RAG、长期记忆、上下文工程、人在回路、Agent 评测、提示注入防护</dd>
       <dt>后端开发</dt><dd>Java / Spring Boot、MySQL、Redis、RabbitMQ、Python / FastAPI；做过限流熔断、压测与故障演练</dd>
+      <dt>推荐算法</dt><dd>语义 ID 生成式召回、约束解码、多路召回融合、粗排、多目标精排</dd>
+      <dt>图像算法</dt><dd>图像超分与退化建模、目标跟踪、SAM2 / SAM3、Diffusion / MM-DiT 微调</dd>
       <dt>其他</dt><dd>PyTorch / DDP、Optuna、Qwen3 本地部署</dd>
     </dl>
 
-    <p class="more">数字都来自各仓库里的实验记录，做法、测试条件、对照和局限也写在里面。</p>
+    <p class="more">前四个项目的数字都来自各仓库里的实验记录，做法、测试条件、对照和局限也写在里面。</p>
     <footer>© 2026 Husky</footer>
   </main>
 </div>
