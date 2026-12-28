@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Husky · Agent 开发 / 后端 / 算法</title>
-<meta name="description" content="Agent 开发、后端和算法。项目：MCP 工具网关与故障排查 Agent、标注与训练平台、生成式召回与排序。">
-<meta property="og:title" content="Husky · Agent 开发 / 后端 / 算法">
-<meta property="og:description" content="MCP 工具网关与故障排查 Agent、标注与训练平台">
+<title>Husky · Agent 开发 / 后端 / 推荐与图像算法</title>
+<meta name="description" content="Agent 开发、后端、推荐与图像算法。项目：MCP 工具网关与故障排查 Agent、标注与训练平台、短视频推荐、图像算法。">
+<meta property="og:title" content="Husky · Agent 开发 / 后端 / 推荐与图像算法">
+<meta property="og:description" content="MCP 工具网关与故障排查 Agent、标注与训练平台、短视频推荐、图像算法">
 <meta property="og:url" content="https://husky8080.github.io/">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232f5bd3'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif'%3EH%3C/text%3E%3C/svg%3E">
@@ -178,6 +178,14 @@
   .skills dt { color: var(--head); font-weight: 600; }
   .skills dd { margin: 0; }
 
+  .dirs { list-style: none; margin: 0 0 40px; padding: 0; display: grid; gap: 10px; }
+  .dirs li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 4px 18px; padding: 12px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .dirs b { color: var(--head); font-weight: 600; }
+  .dirs a { color: var(--agent); }
+  .dirs a:hover { text-decoration: underline; }
+  .proj li a { color: var(--acc); }
+  .proj li a:hover { text-decoration: underline; }
+
   .more { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
   .more a { color: var(--agent); }
   .more a:hover { text-decoration: underline; }
@@ -202,6 +210,7 @@
   }
   @media (max-width: 640px) {
     .skills { grid-template-columns: 1fr; gap: 2px; }
+    .dirs li { grid-template-columns: 1fr; }
     .skills dd { margin-bottom: 12px; }
     .layout { padding: 0 16px; }
     h1 { font-size: 40px; }
@@ -226,15 +235,15 @@
     <div>
       <p class="hello">你好，我是</p>
       <h1>Husky</h1>
-      <p class="role">Agent 开发<span class="sep">/</span>后端<span class="sep">/</span>算法</p>
-      <p class="intro">做 Agent 工程和后端，习惯从失败的案例里找问题，用对照实验和压测说明效果。</p>
+      <p class="role">Agent 开发<span class="sep">/</span>后端<span class="sep">/</span>推荐与图像算法</p>
+      <p class="intro">做 Agent 工程和后端，也做推荐和图像算法。习惯从失败的案例里找问题，用对照实验和压测说明效果。</p>
       <nav aria-label="项目导航">
         <ol>
           <li><a href="#mcp" data-k="agent"><span class="bar"></span><span class="num">01</span>MCP 网关与故障排查 Agent</a></li>
           <li><a href="#platform" data-k="back"><span class="bar"></span><span class="num">02</span>标注与训练平台</a></li>
-          <li><a href="#risk" data-k="agent"><span class="bar"></span><span class="num">03</span>代码风险审查 Agent</a></li>
-          <li><a href="#genrec" data-k="rec"><span class="bar"></span><span class="num">04</span>生成式召回与粗排</a></li>
-          <li><a href="#vision" data-k="back"><span class="bar"></span><span class="num">05</span>图像超分与目标跟踪</a></li>
+          <li><a href="#genrec" data-k="rec"><span class="bar"></span><span class="num">03</span>短视频推荐</a></li>
+          <li><a href="#risk" data-k="agent"><span class="bar"></span><span class="num">04</span>代码风险审查 Agent</a></li>
+          <li><a href="#vision" data-k="back"><span class="bar"></span><span class="num">05</span>图像算法与可控生成</a></li>
         </ol>
       </nav>
     </div>
@@ -247,6 +256,13 @@
   </header>
 
   <main>
+    <p class="section-label">按方向看</p>
+    <ul class="dirs">
+      <li><b>Agent / 后端</b><span><a href="#mcp">工具网关与故障排查 Agent</a>、<a href="#platform">标注与训练平台</a>、<a href="#risk">代码风险审查 Agent</a></span></li>
+      <li><b>推荐 / 搜索</b><span><a href="#genrec">短视频推荐</a>、<a href="#mcp">工具搜索（在工具网关里）</a></span></li>
+      <li><b>图像 / AIGC</b><span><a href="#vision">超分、跟踪与可控生成</a>、<a href="#platform">SAM2 画框服务</a></span></li>
+    </ul>
+
     <p class="section-label">项目</p>
 
     <!-- 01 -->
@@ -284,6 +300,7 @@
       <ul>
         <li><strong>故障排查</strong>：自己制造的 25 种故障上，原因正确率 95%；定位服务很准，判断故障类型还不够准，局限都写在 README 里。</li>
         <li><strong>省 token 又不丢召回</strong>：94 个任务的多轮闭环评测，按轨迹改进、附带相关工具后，召回从 0.61 提到 0.72，输入 token 仍少 13 倍。</li>
+        <li><strong>工具搜索</strong>：BM25 + 向量召回、查询分解、交叉编码器重排，所需工具全进前 5 的比例从 0.160 提到 0.330；分级降级让过载时的 Recall@5 从 0.23 回到 0.45。</li>
         <li><strong>推理优化</strong>：检索服务动态合批，16 并发吞吐提高到 1.9 倍；定位到老显卡上 FP16 注意力的瓶颈，Qwen3-4B 长输入预填充从 20 秒降到 4.8 秒。</li>
         <li><strong>多 Agent 对比</strong>：把读代码分给单独的助手，代码类故障的花费多八成、没有更准，所以默认关闭。</li>
         <li><strong>安全与稳定</strong>：规则扫描 + LLM 复核 + 哈希锁定防工具投毒（28/28 检出）；上架前审计检索暴露度，抢排名攻击的成功率降低 72%；仿真演练中，上游崩溃时的等待从 60.5 秒降到 3.9 秒。</li>
@@ -323,8 +340,40 @@
     </article>
 
     <!-- 03 -->
+    <article class="proj rec reveal" id="genrec">
+      <div class="meta"><span class="idx">03</span><span class="tag">推荐</span><span class="when">2026.12</span></div>
+      <h2><a href="https://github.com/Husky8080/genrec-kuairec">短视频推荐：生成式召回、粗排与多目标精排<span class="arrow">↗</span></a></h2>
+      <p class="lead">用快手开源的 30 天真实日志（KuaiRecV2），按上线条件做召回、粗排和精排；三分之一的点击来自当天新视频。</p>
+
+      <div class="flow" aria-label="推荐的流程">
+        <span class="cap">推荐流程</span>
+        <span class="step"><span class="n k">生成式 · 双塔 · 实时热度 · 新视频 · 长尾</span><span class="ar">→</span></span>
+        <span class="step"><span class="n">多路合并</span><span class="ar">→</span></span>
+        <span class="step"><span class="n k">粗排</span><span class="ar">→</span></span>
+        <span class="n">多目标精排</span>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><b>+70%</b><span>粗排后的 HR@50，和按配额合并比</span></div>
+        <div class="metric"><b>+57%</b><span>新视频通道的新视频命中率，和只用实时热度比</span></div>
+        <div class="metric"><b>99.96%</b><span>回放全天 11.3 万个请求，在线和离线结果一致的比例</span></div>
+      </div>
+
+      <ul>
+        <li><strong>生成式召回</strong>：按用户历史逐层生成视频的语义 ID；只在当天可推的 272 万个视频里生成，并屏蔽已看，HR@10 提升 14%，单请求 p99 约 22 毫秒。</li>
+        <li><strong>新视频冷启动</strong>：发现主召回对当天新视频 0 命中；加一路“兴趣簇 + 实时热度”，新视频命中比只用热度高 57%。</li>
+        <li><strong>粗排</strong>：分析坏例，98% 的漏召是打分排不上，不是剪枝；多路召回取并集，用小 MLP 重排，HR@50 比配额合并高 70%。</li>
+        <li><strong>长尾召回</strong>：定位到长尾视频在第 2→3 层被热门挤掉（20%→3%）；改解码和前缀展开后，长尾命中提升 22%～35%（3 个随机种子）。</li>
+        <li><strong>多目标精排</strong>：PLE + 实时行为序列，同时预估点击、长播、点赞、不感兴趣；融合后前 10 条长播率 +6.6%，点击率 −1.0%。</li>
+        <li><strong>上线演练</strong>：按时间回放全天 11.3 万个请求，在线、离线结果 99.96% 一致；召回模型晚更新一天，HR@50 降 33.6%，所以旧模型不能兜底。</li>
+        <li><strong>没做到的</strong>：都是离线评测和日志回放，没有真实线上流量；长尾的绝对命中率仍然很低。</li>
+      </ul>
+      <div class="stack"><span>PyTorch</span><span>语义 ID</span><span>约束 beam search</span><span>双塔召回</span><span>listwise 粗排</span><span>PLE</span></div>
+    </article>
+
+    <!-- 04 -->
     <article class="proj agent reveal" id="risk">
-      <div class="meta"><span class="idx">03</span><span class="tag">Agent</span><span class="when">2026.12</span></div>
+      <div class="meta"><span class="idx">04</span><span class="tag">Agent</span><span class="when">2026.12</span></div>
       <h2><a href="https://github.com/Husky8080/java-risk-agent">Java 代码风险审查 Agent<span class="arrow">↗</span></a></h2>
       <p class="lead">找出 Spring Boot 后端里事务、并发、缓存一类线上才暴露的问题，只报这次 PR 引入的。</p>
 
@@ -336,25 +385,11 @@
       <div class="stack"><span>Python</span><span>tree-sitter</span><span>Function Calling</span><span>GitHub Actions</span><span>SARIF</span></div>
     </article>
 
-    <!-- 04 -->
-    <article class="proj rec reveal" id="genrec">
-      <div class="meta"><span class="idx">04</span><span class="tag">推荐</span><span class="when">2026.12</span></div>
-      <h2><a href="https://github.com/Husky8080/genrec-kuairec">快手真实日志上的生成式召回与粗排<span class="arrow">↗</span></a></h2>
-      <p class="lead">在 KuaiRecV2 真实曝光日志上做语义 ID 生成式召回、业务约束解码、多路召回融合和粗排。</p>
-
-      <div class="metrics">
-        <div class="metric"><b>+14%</b><span>业务约束解码后的 HR@10</span></div>
-        <div class="metric"><b>22<small>ms</small></b><span>约束解码单请求 p99</span></div>
-        <div class="metric"><b>+57%</b><span>新视频通道的新视频命中率，和实时热度比</span></div>
-      </div>
-      <div class="stack"><span>PyTorch</span><span>语义 ID</span><span>约束 beam search</span><span>双塔召回</span><span>粗排</span></div>
-    </article>
-
     <!-- 05 -->
     <article class="proj back reveal" id="vision">
-      <div class="meta"><span class="idx">05</span><span class="tag">图像算法</span><span class="when">代码不公开</span></div>
-      <h2>图像超分与目标跟踪</h2>
-      <p class="lead">参与过的算法工作。代码、数据和指标都不公开，这里只写做法。</p>
+      <div class="meta"><span class="idx">05</span><span class="tag">图像 / AIGC</span><span class="when">部分公开</span></div>
+      <h2>图像算法：超分、跟踪与可控生成</h2>
+      <p class="lead">参与过的算法工作。除了 SAM2 画框服务，代码、数据和指标都不公开，这里只写做法。</p>
 
       <ul>
         <li><strong>图像超分</strong>：用多帧降噪、去条纹、细节增强制作高清标签；自动搜索模糊、噪声等退化参数来合成低清图；在计算量和显存约束下搜索轻量网络。</li>
@@ -362,8 +397,10 @@
         <li><strong>抗遮挡跟踪</strong>：用响应图判断目标是否被挡；遮挡时用卡尔曼滤波预测位置、逐步放大搜索范围，并冻结和回滚模板。</li>
         <li><strong>双模态统一模型</strong>：两种成像共享卷积权重、分开做归一化，加边缘特征适配模块和特征对齐损失。</li>
         <li><strong>配套工具</strong>：自动搜索参数，启动前检查显存、中断后可继续；多个模型版本多卡并行评测；用 SAM3 做预标注。</li>
+        <li><strong>可控图像生成</strong>：也做扩散模型的可控图像生成（MM-DiT、LoRA 微调），代码暂不公开。</li>
+        <li><strong>SAM2 画框服务</strong>：点一下目标就出框；同一帧特征只算一次，多人点击合批，吞吐 2.2 倍；一张显卡支持 50 人同时标（模拟点击），P95 343 毫秒。代码在<a href="https://github.com/Husky8080/gpu-task-platform">标注与训练平台</a>里。</li>
       </ul>
-      <div class="stack"><span>PyTorch</span><span>DDP</span><span>Optuna</span><span>SAM3</span></div>
+      <div class="stack"><span>PyTorch</span><span>DDP</span><span>Optuna</span><span>SAM2 / SAM3</span><span>Diffusion</span></div>
     </article>
 
     <p class="section-label" id="skills">技能</p>
@@ -375,7 +412,7 @@
       <dt>其他</dt><dd>PyTorch / DDP、Optuna、Qwen3 本地部署</dd>
     </dl>
 
-    <p class="more">前四个项目的数字都来自各仓库里的实验记录，做法、测试条件、对照和局限也写在里面。</p>
+    <p class="more">数字都来自各仓库里的实验记录，做法、测试条件、对照和局限也写在里面。</p>
     <footer>© 2026 Husky</footer>
   </main>
 </div>
